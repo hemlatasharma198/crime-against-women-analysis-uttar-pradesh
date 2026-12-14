@@ -81,8 +81,8 @@ if page == "🏠 Home":
     st.write(
         """
         This interactive application analyzes crime against women
-        in Uttar Pradesh and uses Machine Learning to predict
-        next-year total crime.
+        in Uttar Pradesh for 2001–2014, and tests whether
+        Machine Learning can estimate next-year totals.
         """
     )
 
@@ -253,8 +253,8 @@ elif page == "🛡️ District Risk Profile":
     with col1:
 
         st.metric(
-            "Historical Crime Indicator",
-            f"{district_data['Overall Risk Indicator']:.1f}/100"
+            "Burden Percentile (latest year)",
+            f"{district_data['Overall Risk Indicator']:.0f}/100"
         )
 
     with col2:
@@ -287,16 +287,16 @@ elif page == "🛡️ District Risk Profile":
             trend_text = "Stable"
 
         st.metric(
-            "Overall Trend",
+            "Trend: 2012–14 vs 2009–11",
             trend_text
         )
 
     st.divider()
 
     st.info(
-        "The Historical Crime Indicator is a relative indicator "
-        "based on reported crime counts in the latest available year. "
-        "It is not a probability that a crime will occur."
+        "The percentile compares this district's reported total in 2014 with other "
+        "districts. It is based on counts, not population, and is not a probability. "
+        "'Not Available' means the district has too few years of data."
     )
 
     st.divider()
@@ -422,120 +422,44 @@ elif page == "🛡️ District Risk Profile":
 
 elif page == "🤖 Crime Prediction":
 
-    st.title(
-        "🤖 Next-Year Crime Prediction"
+    st.title("🤖 Next-Year Crime Estimate")
+
+    st.warning(
+        "A demonstration on 2001–2014 data, not a current forecast. In testing, "
+        "simply repeating last year's total was slightly more accurate than this model."
     )
 
-    st.write(
-        "Enter the previous year's district-level crime values "
-        "to predict the next year's total crime."
-    )
+    selected_district = st.selectbox("Select District", sorted(df["district"].unique()))
 
-    st.divider()
+    latest = df[df["district"] == selected_district].sort_values("Year").iloc[-1]
+    latest_year = int(latest["Year"])
 
-    district_list = sorted(
-        df["district"].unique()
-    )
+    st.subheader(f"{latest_year} figures (you can change them)")
 
-    selected_district = st.selectbox(
-        "Select District",
-        district_list
-    )
+    columns = st.columns(2)
+    values = []
+    for i, crime in enumerate(crime_cols):
+        values.append(
+            columns[i % 2].number_input(
+                crime.replace("_", " "),
+                min_value=0,
+                value=int(latest[crime]),
+                key=f"{selected_district}_{crime}",
+            )
+        )
 
-    st.subheader(
-        "Previous-Year Crime Data"
+    total = sum(values)
+    input_data = pd.DataFrame(
+        [values + [total]],
+        columns=[f"previous_{c}" for c in crime_cols + ["total_crime"]],
     )
 
     col1, col2 = st.columns(2)
-
-    with col1:
-
-        previous_rape = st.number_input(
-            "Rape",
-            min_value=0,
-            value=0
-        )
-
-        previous_kidnapping = st.number_input(
-            "Kidnapping / Abduction",
-            min_value=0,
-            value=0
-        )
-
-        previous_dowry = st.number_input(
-            "Dowry Deaths",
-            min_value=0,
-            value=0
-        )
-
-        previous_assault = st.number_input(
-            "Assault to Outrage Modesty",
-            min_value=0,
-            value=0
-        )
-
-    with col2:
-
-        previous_insult = st.number_input(
-            "Insult to Modesty",
-            min_value=0,
-            value=0
-        )
-
-        previous_cruelty = st.number_input(
-            "Cruelty by Husband / Relatives",
-            min_value=0,
-            value=0
-        )
-
-        previous_importation = st.number_input(
-            "Importation of Girls",
-            min_value=0,
-            value=0
-        )
-
-        previous_total = st.number_input(
-            "Previous-Year Total Crime",
-            min_value=0,
-            value=0
-        )
-
-    st.divider()
-
-    if st.button(
-        "🔮 Predict Next-Year Crime"
-    ):
-
-        input_data = pd.DataFrame(
-            [[
-                previous_rape,
-                previous_kidnapping,
-                previous_dowry,
-                previous_assault,
-                previous_insult,
-                previous_cruelty,
-                previous_importation,
-                previous_total
-            ]],
-            columns=[
-                "previous_Rape",
-                "previous_Kidnapping_Abduction",
-                "previous_Dowry_Deaths",
-                "previous_Assault_to_outrage_her_modesty",
-                "previous_Insult_to_modesty_of_Women",
-                "previous_Cruelty_by_Husband_or_his_Relatives",
-                "previous_Importation_Girls",
-                "previous_total_crime"
-            ]
-        )
-
-        prediction = model.predict(
-            input_data
-        )[0]
-
-        st.success(
-            f"Predicted Next-Year Total Crime: **{prediction:.0f}**"
-        )
+    col1.metric(
+        f"Model estimate for {latest_year + 1}",
+        f"{model.predict(input_data)[0]:.0f}",
+    )
+    col2.metric("Baseline: same as last year", f"{total}")
 
 
 # =========================================================
@@ -559,43 +483,14 @@ elif page == "📈 Model Performance":
         "📌 Evaluation Metrics"
     )
 
-    mae_value = model_metrics.loc[
-        model_metrics["Metric"] == "MAE",
-        "Value"
-    ].iloc[0]
-
-    rmse_value = model_metrics.loc[
-        model_metrics["Metric"] == "RMSE",
-        "Value"
-    ].iloc[0]
-
-    r2_value = model_metrics.loc[
-        model_metrics["Metric"] == "R2 Score",
-        "Value"
-    ].iloc[0]
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-
-        st.metric(
-            "MAE",
-            f"{mae_value:.2f}"
-        )
-
-    with col2:
-
-        st.metric(
-            "RMSE",
-            f"{rmse_value:.2f}"
-        )
-
-    with col3:
-
-        st.metric(
-            "R² Score",
-            f"{r2_value:.3f}"
-        )
+    table = model_metrics.rename(
+        columns={"Value": "Random Forest", "Baseline": "Baseline (last year's total)"}
+    )
+    st.dataframe(table.round(3), hide_index=True, use_container_width=True)
+    st.write(
+        "Lower is better for MAE and RMSE; higher is better for R². "
+        "The baseline does slightly better on all three."
+    )
 
     st.info(
         "MAE and RMSE measure prediction error. "
@@ -857,8 +752,7 @@ elif page == "💡 Insights":
     )
 
     st.info(
-        "The model uses previous-year district crime "
-        "information to forecast next-year total crime."
+        "The model did not beat the simple baseline of repeating last year's total."
     )
 
     st.divider()

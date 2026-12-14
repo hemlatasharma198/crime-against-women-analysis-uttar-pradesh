@@ -4,10 +4,19 @@ An interactive data analytics and machine learning application for
 analyzing crime against women in Uttar Pradesh.
 
 The project combines historical data analysis, district-level crime
-profiling, and machine learning-based next-year crime forecasting
+profiling, and a test of machine learning-based next-year estimates
 through a Streamlit dashboard.
 
 ---
+
+## Key Findings (2001-2014)
+
+- Average yearly reported cases rose **37%** between 2009-11 and 2012-14.
+- Over the same periods, assault to outrage modesty rose 112% while insult to modesty fell 98%. A swing this large may reflect a change in how cases were recorded, so treat these two with caution.
+- Lucknow, Kanpur Nagar and Agra have the highest cumulative counts.
+- A Random Forest did **not** beat the baseline of repeating last year's total.
+
+Counts are reported cases, not adjusted for population. They do not measure how safe a district is.
 
 ## Project Overview
 
@@ -44,14 +53,14 @@ Explore historical crime patterns using:
 
 Select a district and view:
 
-- Historical Crime Indicator
+- Burden percentile in the latest year
 - Historical Burden Band
 - Overall crime trend
 - Top 3 crime categories
 - Relative crime indicators
 - Preventive focus areas
 
-> The Historical Crime Indicator is a relative historical measure
+> The burden percentile is a relative historical measure
 > based on reported crime counts. It is not a probability of future
 > crime occurrence.
 
@@ -120,16 +129,26 @@ The model uses:
 A time-based train-test split was used so that earlier years were
 used for training and later years for evaluation.
 
-### Model Performance
+### Model Performance (test years 2012-2014)
 
-| Metric | Value |
-|---|---:|
-| MAE | 85.87 |
-| RMSE | 142.96 |
-| R² Score | 0.787 |
+| Metric | Random Forest | Baseline: last year's total |
+|---|---:|---:|
+| MAE | 84.74 | 82.99 |
+| RMSE | 141.98 | 133.89 |
+| R² | 0.785 | 0.809 |
 
-The R² score indicates that approximately 78.7% of the variation in
-the test target was explained by the model.
+The baseline is slightly better on all three, so the model is a demonstration rather than a useful forecast.
+
+---
+
+## Rebuild the data and model
+
+```bash
+pip install -r requirements.txt
+python build_data.py
+```
+
+Renamed districts (for example J.P. Nagar and Amroha) are merged in `districts.py`, giving 75 districts.
 
 ---
 
@@ -161,8 +180,10 @@ the test target was explained by the model.
 crime_against_women/
 │
 ├── app.py
-├── crime_against_women_analysis.ipynb
+├── crime_agaisnt_women_analysis.ipynb
 │
+├── build_data.py
+├── districts.py
 ├── up_women_crime.csv
 ├── district_risk_profile.csv
 │
